@@ -5,6 +5,7 @@ import { automationSwitches, formatLaneStatus, outreachLaneStatus } from "@/lib/
 import { runQualificationBatch } from "@/lib/acquisition/qualify";
 import { discoveryConfig, runDiscovery } from "@/lib/acquisition/discover";
 import { sendDailyReport } from "@/lib/acquisition/report";
+import { requalifyAll } from "@/lib/acquisition/requalify";
 
 export const runtime = "nodejs";
 
@@ -51,14 +52,19 @@ async function handle(request: Request): Promise<Response> {
     };
   }).catch((err) => ({ error: String(err) }));
 
+  const requalify = await runJob("acquisition-requalify", async () => {
+    const r = await requalifyAll();
+    return { status: "success" as const, detail: `${r.checked} checked: ${r.eligible} eligible, ${r.held} held`, result: r };
+  }).catch((err) => ({ error: String(err) }));
+
   const report = await runJob("acquisition-report", async () => {
     if (!switches.report) return { status: "skipped" as const, detail: "Kill switch off", result: null };
     const r = await sendDailyReport();
     return { status: r.status === "sent" ? ("success" as const) : r.status, detail: r.detail, result: r };
   }).catch((err) => ({ error: String(err) }));
 
-  console.log("[acquisition-daily]", JSON.stringify({ discover, qualify, report }).slice(0, 1200));
-  return NextResponse.json({ ok: true, lanes, discover, qualify, report });
+  console.log("[acquisition-daily]", JSON.stringify({ discover, qualify, requalify, report }).slice(0, 1400));
+  return NextResponse.json({ ok: true, lanes, discover, qualify, requalify, report });
 }
 
 export const GET = withScheduledSlot("acquisition-daily", handle);

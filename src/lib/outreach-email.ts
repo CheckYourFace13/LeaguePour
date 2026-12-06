@@ -627,6 +627,8 @@ const LP_LANE: Lane = {
  */
 export const LP_OUTREACH_ENABLED_KEY = "lp_outreach_enabled";
 
+export const OLD_LANE_RETIRED = "Retired: first-contact prospect email only goes through the gated acquisition pilot (/internal/acquisition).";
+
 export async function sendOutreachCore(
   limit: number,
   opts: LaneOpts = {},
@@ -634,6 +636,9 @@ export async function sendOutreachCore(
   if (!(await getBoolSetting(LP_OUTREACH_ENABLED_KEY, false))) {
     return { sent: 0, failed: 0, remaining: 0, skipped: "LeaguePour outreach is paused (turn it on in /internal/outreach)." };
   }
+  // Retired 2026-12-05: all first-contact prospect email goes through the single gated acquisition
+  // pilot (src/lib/acquisition/pilot.ts). This lane can no longer send even if its switch is on.
+  if (!opts.send) return { sent: 0, failed: 0, remaining: 0, skipped: OLD_LANE_RETIRED };
   await ensureOutreachEmailColumns();
   if (!opts.send && !process.env.RESEND_API_KEY?.trim()) {
     return { sent: 0, failed: 0, remaining: 0, error: "RESEND_API_KEY not configured" };
@@ -797,6 +802,8 @@ export async function sendVsOutreachCore(
   if (!opts.send && !(await isVsOutreachEnabled())) {
     return { sent: 0, failed: 0, remaining: 0, skipped: "VenueSprocket outreach is paused (turn it on in /internal/outreach)." };
   }
+  // Retired 2026-12-05 (see sendOutreachCore): never sends outside injected test transports.
+  if (!opts.send) return { sent: 0, failed: 0, remaining: 0, skipped: OLD_LANE_RETIRED };
   if (!opts.send && !process.env.RESEND_VS_API_KEY?.trim()) {
     return { sent: 0, failed: 0, remaining: 0, error: "RESEND_VS_API_KEY not configured" };
   }

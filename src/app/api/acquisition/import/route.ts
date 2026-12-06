@@ -9,6 +9,9 @@ import { getLatestJobRun, runJob } from "@/lib/job-runs";
 import { discoveryConfig, runDiscovery } from "@/lib/acquisition/discover";
 import { buildWeeklySnapshot, maskEmail, renderWeekly, weeklyRecipients, weeklySubject } from "@/lib/acquisition/weekly";
 import { sendEmail } from "@/lib/email";
+import { requalifyAll } from "@/lib/acquisition/requalify";
+import { pilotGates, coldEmailBlockers, UNSUB_SELFTEST_KEY } from "@/lib/acquisition/pilot";
+import { newToken } from "@/lib/acquisition/store";
 
 export const runtime = "nodejs";
 
@@ -28,7 +31,7 @@ export const runtime = "nodejs";
  * POST ?action=weekly-test (same token) sends ONE test copy of the weekly growth report (current
  * week to date) to the configured owner recipients, then locks (AppSetting weekly_report_test_sent).
  */
-const TOKEN_SHA256 = "d32bd370c3e58369ca37cb0cf2d284e1c112d02b9232db8cdf266cc81d47ec4b";
+const TOKEN_SHA256 = "05e617ae9d5f77a6626266f7b4f9c00b3829682bf364ddc55cc88beede93e2bc";
 const LOCK_KEY = "acq_bulk_import_used_at";
 
 function authorized(req: Request): boolean {
@@ -63,6 +66,11 @@ export async function POST(req: Request) {
   if (!authorized(req)) return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   if (new URL(req.url).searchParams.get("action") === "discover") return discoverNow();
   if (new URL(req.url).searchParams.get("action") === "weekly-test") return weeklyTest();
+  const action = new URL(req.url).searchParams.get("action");
+  if (action === "requalify") return NextResponse.json({ ok: true, result: await requalifyAll(), ...(await counts()) });
+  if (action === "gates") return NextResponse.json({ ok: true, gates: await pilotGates(), blockers: await coldEmailBlockers() });
+  if (action === "unsub-selftest-create") return unsubSelftestCreate();
+  if (action === "unsub-selftest-verify") return unsubSelftestVerify();
   if (await getSetting(LOCK_KEY, "")) {
     return NextResponse.json({ ok: false, error: "Already imported; this endpoint is locked.", ...(await counts()) }, { status: 409 });
   }
@@ -112,4 +120,35 @@ async function weeklyTest(): Promise<Response> {
     subject: `${weeklySubject(snap)} (test)`,
     summary: { range: snap.range.label, lp: snap.lp, vs: snap.vs, refundsCents: snap.refundsCents, issues: snap.issues, next: snap.next },
   });
+}
+
+/**
+ * Production unsubscribe self-test: creates two synthetic HELD prospects on a reserved .invalid
+ * domain (never emailable), returns their tokens so the operator can hit the real public link
+ * (GET) and one-click (POST) endpoints, then verifies both flipped to UNSUBSCRIBED and deletes them.
+ */
+async function unsubSelftestCreate(): Promise<Response> {
+  await ensureAcquisitionTable();
+  await prisma.acquisitionProspect.deleteMany({ where: { dedupeKey: { startsWith: "selftest:" } } });
+  const mk = async (n: string) => {
+    const token = newToken();
+    await prisma.acquisitionProspect.create({
+      data: {
+        brand: n === "link" ? "lp" : "vs", dedupeKey: `selftest:${n}`, name: `Unsubscribe self-test (${n})`, city: "Chicago", state: "IL", segment: "selftest",
+        website: null, sourceUrl: "https://leaguepour.com/", sourceNote: "synthetic self-test row", relevance: "medium", useCase: "self-test", offer: "self-test",
+        contactRoute: "form", contactValue: null, email: `selftest-${n}@unsubscribe-selftest.invalid`, verifiedAt: new Date(), status: "HELD", holdReason: "Synthetic unsubscribe self-test row",
+        draftSubject: "self-test", draftBody: "self-test", token,
+      },
+    });
+    return token;
+  };
+  return NextResponse.json({ ok: true, link: await mk("link"), oneClick: await mk("oneclick") });
+}
+
+async function unsubSelftestVerify(): Promise<Response> {
+  const rows = await prisma.acquisitionProspect.findMany({ where: { dedupeKey: { startsWith: "selftest:" } }, select: { dedupeKey: true, status: true } });
+  const ok = rows.length === 2 && rows.every((r) => r.status === "UNSUBSCRIBED");
+  await prisma.acquisitionProspect.deleteMany({ where: { dedupeKey: { startsWith: "selftest:" } } });
+  if (ok) await setSetting(UNSUB_SELFTEST_KEY, new Date().toISOString());
+  return NextResponse.json({ ok, rows });
 }

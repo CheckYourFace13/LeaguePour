@@ -11,6 +11,8 @@ import { parseProspectFile, type ProspectSeed } from "../src/lib/acquisition/pro
 import { validateSeed } from "../src/lib/acquisition/store";
 import * as d from "../src/lib/acquisition/discover";
 import * as wk from "../src/lib/acquisition/weekly";
+import * as rq from "../src/lib/acquisition/requalify";
+import * as pilot from "../src/lib/acquisition/pilot";
 import { buildDraft, draftProblems, renderEmail, unsubscribeUrl } from "../src/lib/acquisition/drafts";
 import { CAMPAIGN_ID, chicagoDay, dedupeKey, domainOf, isSharedHost, normalizeName, trackedUrl } from "../src/lib/acquisition/program";
 import {
@@ -192,6 +194,40 @@ check("weekly report: DST-aware Chicago week, Monday 8am window, subject format"
   assert.equal(partial.startDay, "2026-11-16");
   assert.match(partial.label, /to date/);
   assert.equal(wk.maskEmail("owner@example.test"), "o***@example.test");
+});
+
+check("strict re-qualification rules", () => {
+  const now = new Date("2026-12-05T12:00:00Z");
+  const ctx = { customerKeys: new Set<string>(), contactedEmails: new Map<string, string>(), contactedDomains: new Map<string, string>(), optedOutEmails: new Set<string>(), optedOutDomains: new Set<string>() };
+  const base = {
+    id: "x", brand: "lp", name: "Corner Tap", state: "IL", website: "https://cornertap.test/", sourceUrl: "https://cornertap.test/events", sourceNote: "venue site: weekly trivia",
+    email: "events@cornertap.test", contactRoute: "email", verifiedAt: new Date("2026-11-21T12:00:00Z"), draftSubject: "Brackets and signups for game nights at Corner Tap",
+    draftBody: "Hi Corner Tap team, I saw your trivia.", relevance: "high", createdAt: now,
+  };
+  assert.deepEqual(rq.judge(base, ctx, now), { eligible: true });
+  const reason = (o: Partial<typeof base>, c = ctx) => { const v = rq.judge({ ...base, ...o }, c, now); return v.eligible ? "ELIGIBLE" : v.reason; };
+  assert.match(reason({ email: "cornertap@gmail.com" }), /Free-mail/);
+  assert.match(reason({ email: "jane@cornertap.test" }), /person/);
+  assert.match(reason({ email: "info@other.test" }), /differs/);
+  assert.match(reason({ contactRoute: "form", email: null as never }), /No published business email/);
+  assert.match(reason({ state: "ON" }), /Not a US business/);
+  assert.match(reason({ verifiedAt: new Date("2026-09-01T00:00:00Z") }), /Stale/);
+  assert.match(reason({ website: "https://facebook.com/cornertap" }), /No verified business website/);
+  assert.match(reason({ draftBody: "We guarantee more players at Corner Tap" }), /claim check/);
+  assert.match(reason({}, { ...ctx, contactedDomains: new Map([["cornertap.test", "LeaguePour outreach 2026-10-14"]]) }), /Already contacted/);
+  assert.match(reason({}, { ...ctx, optedOutEmails: new Set(["events@cornertap.test"]) }), /Opted out/);
+  assert.match(reason({}, { ...ctx, customerKeys: new Set(["d:cornertap.test"]) }), /customer/);
+});
+
+check("pilot: provider terms gate, sending hours", () => {
+  assert.equal(pilot.PROVIDER_TERMS.resend.permitsFirstContactB2B, false, "Resend AUP forbids cold outreach");
+  assert.equal(pilot.OUTREACH_PROVIDER, "resend");
+  assert.equal(pilot.PILOT_PER_BRAND_DAILY, 5);
+  assert.equal(pilot.PILOT_TOTAL_DAILY, 10);
+  assert.equal(pilot.withinSendingHours(new Date("2026-12-07T16:30:00Z")), true, "Mon 10:30 CST");
+  assert.equal(pilot.withinSendingHours(new Date("2026-12-07T14:30:00Z")), false, "Mon 8:30 CST");
+  assert.equal(pilot.withinSendingHours(new Date("2026-12-05T17:00:00Z")), false, "Saturday");
+  assert.equal(pilot.withinSendingHours(new Date("2026-12-07T22:00:00Z")), false, "Mon 16:00 CST");
 });
 
 check("Chicago day boundaries", () => {

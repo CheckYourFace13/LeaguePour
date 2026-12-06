@@ -22,6 +22,8 @@ export const PROGRAM_TARGETS = {
 export const DAILY_SEND_CAP = 20;
 
 export const PROSPECT_STATUSES = [
+  "ELIGIBLE",
+  "HELD",
   "QUEUED",
   "APPROVED",
   "SENT",
@@ -48,7 +50,7 @@ export const CONTACTED_STATUSES: ProspectStatus[] = [
 ];
 
 /** Owner can move a prospect to these by hand (reply tracking happens in the owner's inbox). */
-export const OWNER_SETTABLE: ProspectStatus[] = ["REPLIED", "POSITIVE", "NOT_INTERESTED", "SKIPPED", "QUEUED"];
+export const OWNER_SETTABLE: ProspectStatus[] = ["REPLIED", "POSITIVE", "NOT_INTERESTED", "SKIPPED", "QUEUED", "HELD"];
 
 export const BRAND_INFO: Record<AcqBrand, { name: string; site: string; from: string; replyTo: string }> = {
   lp: {

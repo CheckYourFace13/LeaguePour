@@ -109,9 +109,9 @@ export function unsubscribeUrl(brand: AcqBrand, token: string): string {
 /** CAN-SPAM footer text: who sent it, why, a postal address, and a working opt-out. */
 export function footerText(brand: AcqBrand, name: string, postalAddress: string): string {
   const b = BRAND_INFO[brand];
-  return `You're getting this one-time note from Chris at ${b.name} because ${name} publicly lists ${
+  return `This is a one-time promotional email from Chris at ${b.name}. You're getting it because ${name} publicly lists ${
     brand === "lp" ? "game nights or leagues" : "private events"
-  }. ${postalAddress}`;
+  } on its website. ${postalAddress}`;
 }
 
 export function renderEmail(opts: {

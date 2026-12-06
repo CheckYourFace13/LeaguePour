@@ -11,6 +11,7 @@ import { ensureAcquisitionTable, importProspects, sendApprovedProspect } from "@
 import { parseProspectFile } from "@/lib/acquisition/prospects.data";
 import { AUTO_QUALIFY_KEY, DAILY_REPORT_KEY, setAutomationSwitch } from "@/lib/acquisition/automation";
 import { WEEKLY_REPORT_ENABLED_KEY } from "@/lib/acquisition/weekly";
+import { PILOT_ENABLED_KEY } from "@/lib/acquisition/pilot";
 import { setSetting } from "@/lib/app-settings";
 import { DISCOVERY_ENABLED_KEY, DISCOVERY_QUERIES_KEY, DISCOVERY_SITES_KEY, MAX_QUERIES_PER_DAY, MAX_SITES_PER_DAY, setDiscoverySetting } from "@/lib/acquisition/discover";
 
@@ -74,12 +75,13 @@ export async function setProspectStatusAction(fd: FormData) {
   const p = await prisma.acquisitionProspect.findUnique({ where: { id }, select: { status: true } });
   if (!p) back({ error: "Prospect not found." });
   if (["UNSUBSCRIBED", "BOUNCED", "COMPLAINED"].includes(p.status)) back({ error: "Opted-out prospects can't be changed." });
-  if (status === "QUEUED" && !["APPROVED", "SKIPPED"].includes(p.status)) back({ error: "Only approved or skipped prospects can go back to the queue." });
+  if (status === "QUEUED" && !["APPROVED", "SKIPPED", "HELD"].includes(p.status)) back({ error: "Only held or skipped prospects can go back for re-qualification." });
   await prisma.acquisitionProspect.update({
     where: { id },
     data: {
       status,
       ...(status === "QUEUED" ? { approvedAt: null } : {}),
+      ...(status === "HELD" ? { holdReason: "Held by the owner" } : {}),
       ...(["REPLIED", "POSITIVE"].includes(status) || (status === "NOT_INTERESTED" && p.status !== "QUEUED") ? { repliedAt: new Date() } : {}),
     },
   });
@@ -154,4 +156,13 @@ export async function saveDiscoverySettingsAction(fd: FormData) {
   await setDiscoverySetting(DISCOVERY_SITES_KEY, String(n("sites", MAX_SITES_PER_DAY)));
   revalidatePath(PATH);
   back({ notice: `Discovery ${enabled ? "on" : "off"}: ${n("queries", MAX_QUERIES_PER_DAY)} searches and ${n("sites", MAX_SITES_PER_DAY)} site checks per day.` });
+}
+
+/** Owner emergency stop for the outreach pilot (no sending at all while off). */
+export async function setPilotEnabledAction(fd: FormData) {
+  await requireOwnerSession();
+  const on = str(fd, "on") === "true";
+  await setSetting(PILOT_ENABLED_KEY, on ? "true" : "false");
+  revalidatePath(PATH);
+  back({ notice: on ? "Outreach pilot allowed (it still sends only when every gate passes)." : "Emergency stop: outreach pilot stopped." });
 }

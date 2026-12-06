@@ -10,16 +10,14 @@ import { BRAND_INFO, DAILY_SEND_CAP, PROGRAM_DAYS, PROGRAM_END, PROGRAM_START, P
 import { getAcquisitionMetrics, getDailyTable, getFunnel } from "@/lib/acquisition/metrics";
 import { automationSwitches, outreachLaneStatus } from "@/lib/acquisition/automation";
 import { getLatestJobRuns } from "@/lib/job-runs";
+import { coldEmailBlockers, pilotGates, sentToday, PILOT_PER_BRAND_DAILY, PILOT_TOTAL_DAILY, PILOT_ENABLED_KEY } from "@/lib/acquisition/pilot";
 import { buildWeeklySnapshot, weeklyHistory, weeklyRecipients, maskEmail, weeklyReportEnabled, type BrandWeek } from "@/lib/acquisition/weekly";
 import { renderEmail } from "@/lib/acquisition/drafts";
 import {
-  approveProspectAction,
-  findPublicEmailAction,
-  importProspectsAction,
   toggleAutomationAction,
+  setPilotEnabledAction,
   saveDiscoverySettingsAction,
   saveDraftAction,
-  sendProspectAction,
   setProspectStatusAction,
 } from "./actions";
 
@@ -100,6 +98,20 @@ export default async function AcquisitionPage({ searchParams }: Props) {
     weeklyReportEnabled(),
   ]);
   const weeklyTo = weeklyRecipients();
+  const [gates, blockers, todaySent, pilotOn, holdRows, deliveryRows, lastOk, pilotJob] = await Promise.all([
+    pilotGates({ checkDomains: false }),
+    coldEmailBlockers({ checkDomains: false }),
+    sentToday(new Date()),
+    getBoolSetting(PILOT_ENABLED_KEY, true),
+    prisma.acquisitionProspect.groupBy({ by: ["holdReason"], where: { status: "HELD" }, _count: { id: true } }),
+    prisma.acquisitionProspect.groupBy({ by: ["deliveryStatus"], where: { sentAt: { not: null } }, _count: { id: true } }),
+    prisma.jobRun.findFirst({ where: { job: { startsWith: "acquisition-" }, status: "success" }, orderBy: { startedAt: "desc" } }),
+    prisma.jobRun.findFirst({ where: { job: "acquisition-pilot" }, orderBy: { startedAt: "desc" } }),
+  ]);
+  const eligibleCount = await prisma.acquisitionProspect.count({ where: { status: "ELIGIBLE" } });
+  const heldCount = holdRows.reduce((n, r) => n + r._count.id, 0);
+  const sentTotal = deliveryRows.reduce((n, r) => n + r._count.id, 0);
+  const outreachBlocked = blockers.length > 0;
   const weeklyJob = jobs["acquisition-weekly-report"];
   const growthRows: [string, (b: BrandWeek) => string][] = [
     ["Registered venues (week / total)", (b) => `${b.newRegistrations} / ${b.totalRegistrations}`],
@@ -112,13 +124,12 @@ export default async function AcquisitionPage({ searchParams }: Props) {
     ["Sources", (b) => b.topSources.join(", ") || "-"],
     ["Prospects discovered / qualified", (b) => `${b.prospectsDiscovered} / ${b.prospectsQualified}`],
   ];
-  const [rows, imported, vsLaneOn, lpLaneOn] = await Promise.all([
+  const [rows, vsLaneOn, lpLaneOn] = await Promise.all([
     prisma.acquisitionProspect.findMany({
       where: { ...(brandFilter ? { brand: brandFilter } : {}), ...(statusFilter ? { status: statusFilter } : {}) },
       orderBy: [{ brand: "asc" }, { relevance: "asc" }, { city: "asc" }, { name: "asc" }],
       take: 400,
     }),
-    prisma.acquisitionProspect.count(),
     isVsOutreachEnabled(),
     getBoolSetting("lp_outreach_enabled", false),
   ]);
@@ -159,6 +170,59 @@ export default async function AcquisitionPage({ searchParams }: Props) {
 
       {notice ? <p className="rounded-lg border border-green-600/30 bg-green-500/10 px-4 py-3 text-sm text-green-800">{notice}</p> : null}
       {error ? <p className="rounded-lg border border-red-600/30 bg-red-500/10 px-4 py-3 text-sm text-red-800">{error}</p> : null}
+
+      <Card className={`space-y-3 ${outreachBlocked ? "border-2 border-red-500/60" : "border-2 border-green-600/50"}`}>
+        <h2 className="font-display text-2xl font-extrabold text-lp-text">
+          {outreachBlocked ? "Discovery is working · outreach is BLOCKED" : "Outreach pilot is active"}
+        </h2>
+        {outreachBlocked ? (
+          <p className="text-sm text-lp-text">
+            Blocker: <strong>{blockers[0]}</strong>
+          </p>
+        ) : null}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <Stat label="Eligible (ready to send)" value={eligibleCount} sub="passed strict automatic checks" />
+          <Stat label="Held" value={heldCount} sub="see reasons below" />
+          <Stat label="Sent today" value={todaySent.total} sub={`LP ${todaySent.lp}/${PILOT_PER_BRAND_DAILY} · VS ${todaySent.vs}/${PILOT_PER_BRAND_DAILY} · cap ${PILOT_TOTAL_DAILY}`} />
+          <Stat label="Sent (all time)" value={sentTotal} sub={deliveryRows.map((r) => `${r.deliveryStatus ?? "no event yet"} ${r._count.id}`).join(" · ") || "none"} />
+          <Stat
+            label="Last successful automation"
+            value={lastOk ? lastOk.startedAt.toISOString().slice(5, 16).replace("T", " ") : "never"}
+            sub={lastOk ? `${lastOk.job.replace("acquisition-", "")} (UTC)` : ""}
+          />
+        </div>
+        <div className="text-xs text-lp-text-soft">
+          <p className="font-semibold text-lp-text">Hard gates (all must pass before any prospect email):</p>
+          <ul className="mt-1 space-y-0.5">
+            {gates.map((g) => (
+              <li key={g.id}>
+                {g.ok ? "✓" : "✗"} <strong>{g.id}</strong>: {g.detail}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2">
+            Pilot limits: first contact only, no follow-ups; {PILOT_PER_BRAND_DAILY}/brand and {PILOT_TOTAL_DAILY} total per day across every
+            automated sender; weekdays 9:00-16:00 Chicago; 90-day recipient/domain cooldown; auto-pause on any complaint or a bounce rate of 3%+.
+            Old LeaguePour/VenueSprocket cold-email lanes are retired and cannot send. Last pilot run:{" "}
+            {pilotJob ? `${pilotJob.status} ${pilotJob.startedAt.toISOString().slice(0, 16).replace("T", " ")} UTC (${(pilotJob.detail ?? "").slice(0, 160)})` : "never"}.
+          </p>
+          {holdRows.length ? (
+            <p className="mt-2">
+              Hold reasons:{" "}
+              {holdRows
+                .sort((a, b) => b._count.id - a._count.id)
+                .map((r) => `${r.holdReason ?? "unspecified"} (${r._count.id})`)
+                .join(" · ")}
+            </p>
+          ) : null}
+        </div>
+        <form action={setPilotEnabledAction}>
+          <input type="hidden" name="on" value={pilotOn ? "false" : "true"} />
+          <Button type="submit" variant={pilotOn ? "outline" : "secondary"} className="min-h-0 px-3 py-1.5 text-sm">
+            {pilotOn ? "Emergency stop: halt all outreach" : "Release emergency stop"}
+          </Button>
+        </form>
+      </Card>
 
       <Card className="space-y-4">
         <h2 className="font-display text-2xl font-extrabold text-lp-text">Targets (both brands)</h2>
@@ -407,18 +471,11 @@ export default async function AcquisitionPage({ searchParams }: Props) {
 
       <Card className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl font-extrabold text-lp-text">Approval queue</h2>
-          <form action={importProspectsAction} className="flex flex-wrap items-center gap-2">
-            <input type="file" name="file" accept="application/json,.json" required className="text-sm" aria-label="Prospect JSON file" />
-            <Button type="submit" variant="secondary" className="min-h-0 px-3 py-1.5 text-sm">
-              Import prospect file ({imported} in queue)
-            </Button>
-          </form>
+          <h2 className="font-display text-2xl font-extrabold text-lp-text">Prospects</h2>
         </div>
         <p className="text-sm text-lp-text-soft">
-          Upload the researched list (private/acquisition/prospects-2026-11.json on your computer; it is
-          kept out of the public repo). Import is safe to repeat: it skips businesses already imported and stores anything that matches an existing venue,
-          an earlier outreach contact or an opt-out as Suppressed, with the reason.
+          Qualified automatically every day. Eligible prospects go to the outreach pilot (when its gates pass); held ones show why. No owner
+          approval is needed for ordinary prospects; you can still hold one or record a reply.
         </p>
         <div className="flex flex-wrap gap-2 text-sm">
           {["", "lp", "vs"].map((b) => (
@@ -434,7 +491,7 @@ export default async function AcquisitionPage({ searchParams }: Props) {
           ))}
         </div>
 
-        {rows.length === 0 ? <p className="text-sm text-lp-muted">No prospects match. Upload the researched list to start.</p> : null}
+        {rows.length === 0 ? <p className="text-sm text-lp-muted">No prospects match this filter.</p> : null}
         <ul className="space-y-3">
           {rows.map((p) => {
             const preview = renderEmail({ brand: p.brand as AcqBrand, name: p.name, body: p.draftBody, token: p.token, postalAddress: postal }).text;
@@ -465,6 +522,8 @@ export default async function AcquisitionPage({ searchParams }: Props) {
                     <p className="text-xs text-lp-muted">
                       Contact: {p.email ? `email ${p.email}` : `${p.contactRoute} ${p.contactValue ?? ""}`}
                       {p.suppressReason ? ` · suppressed: ${p.suppressReason}` : ""}
+                      {p.holdReason ? ` · held: ${p.holdReason}` : ""}
+                      {p.deliveryStatus ? ` · delivery: ${p.deliveryStatus}` : ""}
                       {p.sendError ? ` · last error: ${p.sendError}` : ""}
                       {p.sentAt ? ` · sent ${p.sentAt.toISOString().slice(0, 10)}` : ""}
                       {p.visitCount ? ` · ${p.visitCount} link visit(s)` : ""}
@@ -493,29 +552,8 @@ export default async function AcquisitionPage({ searchParams }: Props) {
                 </details>
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {p.status === "QUEUED" ? (
-                    <>
-                      <form action={approveProspectAction}>
-                        <input type="hidden" name="id" value={p.id} />
-                        <Button type="submit" className="min-h-0 px-3 py-1.5 text-sm">Approve</Button>
-                      </form>
-                      <StatusButton id={p.id} status="SKIPPED" label="Skip" />
-                    </>
-                  ) : null}
-                  {p.status === "APPROVED" && p.email ? (
-                    <form action={sendProspectAction}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <Button type="submit" className="min-h-0 px-3 py-1.5 text-sm">Send this email</Button>
-                    </form>
-                  ) : null}
-                  {["APPROVED", "SKIPPED"].includes(p.status) ? <StatusButton id={p.id} status="QUEUED" label="Back to queue" /> : null}
-                  {!p.email && p.website && ["QUEUED", "APPROVED"].includes(p.status) ? (
-                    <form action={findPublicEmailAction}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <Button type="submit" className="min-h-0 px-3 py-1.5 text-sm" variant="secondary">Find email on their site</Button>
-                    </form>
-                  ) : null}
-                  {["SENT", "REPLIED", "APPROVED"].includes(p.status) ? (
+                  {p.status === "ELIGIBLE" ? <StatusButton id={p.id} status="HELD" label="Hold" /> : null}
+                  {["SENT", "REPLIED"].includes(p.status) ? (
                     <>
                       <StatusButton id={p.id} status="REPLIED" label="Replied" />
                       <StatusButton id={p.id} status="POSITIVE" label="Positive" />

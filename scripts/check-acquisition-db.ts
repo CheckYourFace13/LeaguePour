@@ -96,14 +96,14 @@ async function main() {
   const lt = await prisma.acquisitionProspect.findFirstOrThrow({ where: { name: "Linked Tavern" } });
 
   await check("nothing sends without approval", async () => {
-    const r = await store.sendApprovedProspect(lt.id);
+    const r = await store.sendApprovedProspect(lt.id, new Date(), { skipGatesForTest: true });
     assert.equal(r.ok, false);
     assert.equal(sent.length, 0);
   });
 
   await check("approved prospect sends once, with unsubscribe headers, and marks the old lane", async () => {
     await prisma.acquisitionProspect.update({ where: { id: lt.id }, data: { status: "APPROVED" } });
-    const r = await store.sendApprovedProspect(lt.id);
+    const r = await store.sendApprovedProspect(lt.id, new Date(), { skipGatesForTest: true });
     assert.equal(r.ok, true, r.error);
     assert.equal(sent.length, 1);
     const req = sent[0];
@@ -117,7 +117,7 @@ async function main() {
     assert.equal(after.resendId, "email_stub");
     const oc = await prisma.outreachContact.findUniqueOrThrow({ where: { id: linked.id } });
     assert.equal(oc.status, "EMAIL_SENT");
-    const again = await store.sendApprovedProspect(lt.id);
+    const again = await store.sendApprovedProspect(lt.id, new Date(), { skipGatesForTest: true });
     assert.equal(again.ok, false);
     assert.equal(sent.length, 1);
   });
@@ -126,7 +126,7 @@ async function main() {
     const fb = await prisma.acquisitionProspect.findFirstOrThrow({ where: { name: "Fresh Brewery" } });
     await prisma.acquisitionProspect.update({ where: { id: fb.id }, data: { status: "APPROVED" } });
     replies = [{ status: 422, body: { message: "invalid" } }];
-    const r = await store.sendApprovedProspect(fb.id);
+    const r = await store.sendApprovedProspect(fb.id, new Date(), { skipGatesForTest: true });
     assert.equal(r.ok, false);
     const after = await prisma.acquisitionProspect.findUniqueOrThrow({ where: { id: fb.id } });
     assert.equal(after.status, "APPROVED");
@@ -138,7 +138,7 @@ async function main() {
     const fo = await prisma.acquisitionProspect.findFirstOrThrow({ where: { name: "Form Only Hall" } });
     await prisma.acquisitionProspect.update({ where: { id: fo.id }, data: { status: "APPROVED" } });
     const before = sent.length;
-    const r = await store.sendApprovedProspect(fo.id);
+    const r = await store.sendApprovedProspect(fo.id, new Date(), { skipGatesForTest: true });
     assert.equal(r.ok, false);
     assert.equal(sent.length, before);
     const after = await prisma.acquisitionProspect.findUniqueOrThrow({ where: { id: fo.id } });
@@ -205,7 +205,7 @@ async function main() {
     assert.equal(await oe.isVsOutreachEnabled(), false);
     const before = sent.length;
     const r = await oe.sendVsOutreachCore(5);
-    assert.match(r.skipped ?? "", /paused/);
+    assert.match(r.skipped ?? "", /paused|Retired/);
     assert.equal(sent.length, before);
     await prisma.appSetting.create({ data: { key: oe.VS_OUTREACH_ENABLED_KEY, value: "true" } });
     assert.equal(await oe.isVsOutreachEnabled(), true);
@@ -394,6 +394,69 @@ async function main() {
     const none = await wk.sendWeeklyReportIfDue(new Date("2026-12-14T14:00:00Z"), { send: send as never });
     assert.match(none.detail, /INTERNAL_OWNER_EMAILS/);
     await prisma.venue.deleteMany({ where: { slug: { startsWith: "acqwk-" } } });
+  });
+
+  await check("pilot: re-qualify, real gates block, caps across all lanes, cooldown, auto-pause, delivery polling, old lanes retired", async () => {
+    const rq = await import("../src/lib/acquisition/requalify");
+    const pilot = await import("../src/lib/acquisition/pilot");
+    const oe = await import("../src/lib/outreach-email");
+    await prisma.acquisitionProspect.deleteMany({});
+    await prisma.appSetting.deleteMany({ where: { key: { in: [pilot.PILOT_AUTOPAUSE_KEY, pilot.PILOT_ENABLED_KEY] } } });
+    await prisma.outreachContact.deleteMany({ where: { placeId: { startsWith: "pil-" } } });
+    const base = { state: "IL", segment: "bar", relevance: "high" as const, offer: "o", verifiedAt: new Date().toISOString().slice(0, 10), sourceNote: "venue site: weekly trivia", useCase: "your Tuesday trivia" };
+    const seeds = [] as import("../src/lib/acquisition/prospects.data").ProspectSeed[];
+    for (let i = 0; i < 8; i++) seeds.push({ ...base, brand: "lp", name: `LP Bar ${i}`, city: "Chicago", website: `https://lpbar${i}.test/`, sourceUrl: `https://lpbar${i}.test/events`, contactRoute: "email", email: `info@lpbar${i}.test` });
+    for (let i = 0; i < 8; i++) seeds.push({ ...base, brand: "vs", name: `VS Hall ${i}`, city: "Chicago", website: `https://vshall${i}.test/`, sourceUrl: `https://vshall${i}.test/private-events`, contactRoute: "email", email: `events@vshall${i}.test` });
+    seeds.push({ ...base, brand: "vs", name: "LP Bar 0", city: "Chicago", website: "https://lpbar0.test/", sourceUrl: "https://lpbar0.test/private", contactRoute: "email", email: "info@lpbar0.test" });
+    seeds.push({ ...base, brand: "lp", name: "Gmail Pub", city: "Chicago", website: "https://gmailpub.test/", sourceUrl: "https://gmailpub.test/", contactRoute: "email", email: "gmailpub@gmail.com" });
+    await store.importProspects(seeds);
+    // An old-lane send to a different business today counts toward the shared cap.
+    const hours = new Date("2026-12-07T17:00:00Z"); // Monday 11:00 Chicago
+    await prisma.outreachContact.create({ data: { placeId: "pil-old", name: "Old", address: "a", city: "Chicago", state: "IL", website: "https://oldlane.test", email: "info@oldlane.test", status: "EMAIL_SENT", emailSentAt: new Date("2026-12-07T15:00:00Z") } });
+    const r = await rq.requalifyAll(new Date("2026-12-07T12:00:00Z"));
+    assert.equal(r.eligible, 16);
+    assert.ok(r.held >= 2);
+    const dup = await prisma.acquisitionProspect.findFirst({ where: { brand: "vs", name: "LP Bar 0" } });
+    assert.equal(dup?.status, "HELD");
+    assert.match(dup?.holdReason ?? "", /Duplicate/);
+    const gm = await prisma.acquisitionProspect.findFirst({ where: { name: "Gmail Pub" } });
+    assert.match(gm?.holdReason ?? "", /Free-mail/);
+
+    const calls: string[] = [];
+    const transport = async (m: { to: string }) => {
+      calls.push(m.to);
+      return { ok: true, id: `re_${calls.length}` };
+    };
+    const real = await pilot.runPilot(new Date("2026-12-07T16:30:00Z"), { transport: transport as never });
+    assert.equal(real.status, "blocked");
+    assert.match(real.blockers.join(" "), /provider-terms/);
+    assert.equal(calls.length, 0, "real gates: nothing sent");
+
+    assert.equal(pilot.withinSendingHours(hours), true);
+    {
+      const t = await pilot.runPilot(hours, { transport: transport as never, skipGatesForTest: true });
+      assert.equal(t.status, "sent");
+      const counts = await pilot.sentToday(hours);
+      assert.ok(counts.lp <= 5 && counts.vs <= 5 && counts.total <= 10, JSON.stringify(counts));
+      assert.equal(calls.length, 9, "10/day total minus the old-lane send today");
+      const again = await pilot.runPilot(hours, { transport: transport as never, skipGatesForTest: true });
+      assert.equal(again.sent, 0, "caps reached");
+      // Delivery polling: one bounce -> suppression; then a complaint auto-pauses.
+      const sent = await prisma.acquisitionProspect.findMany({ where: { resendId: { not: null } }, take: 2 });
+      const ev = async (id: string) => (id === sent[0].resendId ? "bounced" : id === sent[1].resendId ? "complained" : "delivered");
+      const poll = await pilot.pollDeliveryEvents({ fetchEvent: ev });
+      assert.equal(poll.bounced, 1);
+      assert.equal(poll.complained, 1);
+      const paused = await pilot.runPilot(hours, { transport: transport as never, skipGatesForTest: true });
+      assert.equal(paused.status, "blocked");
+      assert.match(paused.detail, /complaint/);
+    }
+    const lpOld = await oe.sendOutreachCore(5);
+    assert.match(lpOld.skipped ?? "", /paused|Retired/);
+    await prisma.appSetting.upsert({ where: { key: oe.LP_OUTREACH_ENABLED_KEY }, create: { key: oe.LP_OUTREACH_ENABLED_KEY, value: "true" }, update: { value: "true" } });
+    const lpOn = await oe.sendOutreachCore(5);
+    assert.match(lpOn.skipped ?? "", /Retired/, "old LP lane cannot send even when switched on");
+    await prisma.appSetting.deleteMany({ where: { key: oe.LP_OUTREACH_ENABLED_KEY } });
   });
 
   console.log(`\n${n} DB checks passed`);

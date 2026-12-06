@@ -182,9 +182,13 @@ model AcquisitionProspect {
   /// Only an address the business itself publishes. Never guessed.
   email             String?
   verifiedAt        DateTime
-  /// QUEUED | APPROVED | SENT | REPLIED | POSITIVE | NOT_INTERESTED | UNSUBSCRIBED | BOUNCED | COMPLAINED | SKIPPED | SUPPRESSED
+  /// ELIGIBLE | HELD | QUEUED (not yet re-qualified) | APPROVED (legacy) | SENT | REPLIED | POSITIVE | NOT_INTERESTED | UNSUBSCRIBED | BOUNCED | COMPLAINED | SKIPPED | SUPPRESSED
   status            String    @default("QUEUED")
   suppressReason    String?
+  /// Why the strict automatic re-qualification held this prospect (src/lib/acquisition/requalify.ts).
+  holdReason        String?
+  /// Last provider delivery event for a sent email: delivered | bounced | complained | ...
+  deliveryStatus    String?
   draftSubject      String
   draftBody         String    @db.Text
   /// Opaque token used in tracked links and the unsubscribe link.

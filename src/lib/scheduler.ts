@@ -75,6 +75,9 @@ const JOBS: ScheduledJob[] = [
   { path: "/api/cron/weekly-report?run=1", utcHour: 13, utcMinute: 0, daysOfWeekUtc: [1] },
   { path: "/api/cron/weekly-report?run=2", utcHour: 14, utcMinute: 0, daysOfWeekUtc: [1] },
   { path: "/api/cron/weekly-report?run=3", utcHour: 16, utcMinute: 0, daysOfWeekUtc: [1] },
+  // Limited outreach pilot: weekdays inside 9-16 Chicago. Sends nothing unless every hard gate
+  // passes (provider terms, verified sender, postal address, unsubscribe, bounce/complaint feed).
+  { path: "/api/cron/acquisition-pilot", utcHour: 16, utcMinute: 30, daysOfWeekUtc: [1, 2, 3, 4, 5] },
 ];
 
 const TICK_MS = 5 * 60 * 1000;

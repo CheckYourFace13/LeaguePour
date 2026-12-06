@@ -117,8 +117,11 @@ export async function buildDailySnapshot(now = new Date(), day = chicagoDay(new 
   ]);
 
   const decisions: string[] = [];
-  if (queued > 0) decisions.push(`${queued} prospect draft(s) waiting for your review in the approval queue.`);
-  if (approved > 0) decisions.push(`${approved} approved prospect(s) not sent yet (press Send on each).`);
+  const { coldEmailBlockers } = await import("./pilot");
+  const blockers = await coldEmailBlockers({ checkDomains: false });
+  const eligible = await prisma.acquisitionProspect.count({ where: { status: "ELIGIBLE" } });
+  if (blockers.length) decisions.push(`Discovery is working but outreach is BLOCKED (${eligible} eligible prospects waiting): ${blockers[0]}`);
+  if (queued + approved > 0) decisions.push(`${queued + approved} prospect(s) not yet re-qualified (the next daily run handles them automatically).`);
   if (!since) decisions.push("Visitor counting has no data yet (it starts with the first marketing-site session after deploy).");
   if (!process.env.OUTREACH_POSTAL_ADDRESS?.trim()) decisions.push("OUTREACH_POSTAL_ADDRESS is not set, so the queue cannot send.");
   if (vsOn) decisions.push("VenueSprocket automatic cold email is ON. It was ordered paused; turn it off in /internal/outreach.");

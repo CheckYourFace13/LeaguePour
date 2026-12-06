@@ -106,6 +106,7 @@ export type WeeklySnapshot = {
   issues: string[];
   next: string[];
   ga4: "not connected";
+  outreach: { blocked: boolean; blocker: string | null; eligible: number; held: number; holdReasons: string[]; sentWeek: number; delivery: string[]; lastActivity: string | null };
 };
 
 type VenueRow = { id: string; createdAt: Date; vsConfig: { createdAt: Date; vsSubscriptionStatus: string | null } | null; subscriptionStatus: string | null; firstPublish: Date | null; firstLead: Date | null };
@@ -249,10 +250,9 @@ export async function buildWeeklySnapshot(now = new Date(), opts: { partial?: bo
   const prevStart = new Date(range.start.getTime() - 7 * DAY_MS);
   const prev = await brandWeeks(prevStart, range.start, false).catch(() => null);
 
-  const [jobs, guides, queued] = await Promise.all([
+  const [jobs, guides] = await Promise.all([
     prisma.jobRun.findMany({ where: { job: { startsWith: "acquisition-" }, startedAt: { gte: range.start, lt: range.end } }, select: { job: true, status: true, detail: true } }),
     prisma.guide.findMany({ where: { status: "PUBLISHED", datePublished: { gte: range.start, lt: range.end } }, select: { brand: true, title: true } }).catch(() => []),
-    prisma.acquisitionProspect.count({ where: { status: { in: ["QUEUED", "APPROVED"] } } }),
   ]);
   const runs = (job: string) => jobs.filter((j) => j.job === job && j.status !== "skipped").length;
   const work = [
@@ -260,10 +260,29 @@ export async function buildWeeklySnapshot(now = new Date(), opts: { partial?: bo
     `${cur.lp.prospectsQualified + cur.vs.prospectsQualified} prospects qualified and drafted (LP ${cur.lp.prospectsQualified}, VS ${cur.vs.prospectsQualified}).`,
     `${runs("acquisition-qualify")} existing-list qualification run(s); ${runs("acquisition-report")} daily owner report run(s).`,
     guides.length ? `Guides published: ${guides.map((g) => `${g.title} (${g.brand})`).join("; ")}.` : "No new guides published this week.",
-    "Automatic cold email stayed paused; drafts wait in the approval queue.",
+    "Prospects were re-qualified automatically into eligible and held; the old cold-email lanes stayed retired.",
   ];
 
+  const { coldEmailBlockers } = await import("./pilot");
+  const [blockers, eligible, holdRows, deliveryRows, lastOk] = await Promise.all([
+    coldEmailBlockers({ checkDomains: false }),
+    prisma.acquisitionProspect.count({ where: { status: "ELIGIBLE" } }),
+    prisma.acquisitionProspect.groupBy({ by: ["holdReason"], where: { status: "HELD" }, _count: { id: true } }),
+    prisma.acquisitionProspect.groupBy({ by: ["deliveryStatus"], where: { sentAt: { gte: range.start, lt: range.end } }, _count: { id: true } }),
+    prisma.jobRun.findFirst({ where: { job: { startsWith: "acquisition-" }, status: "success" }, orderBy: { startedAt: "desc" } }),
+  ]);
+  const outreach = {
+    blocked: blockers.length > 0,
+    blocker: blockers[0] ?? null,
+    eligible,
+    held: holdRows.reduce((n, r) => n + r._count.id, 0),
+    holdReasons: holdRows.sort((a, b) => b._count.id - a._count.id).slice(0, 6).map((r) => `${r.holdReason ?? "unspecified"} (${r._count.id})`),
+    sentWeek: deliveryRows.reduce((n, r) => n + r._count.id, 0),
+    delivery: deliveryRows.map((r) => `${r.deliveryStatus ?? "no event yet"} ${r._count.id}`),
+    lastActivity: lastOk ? `${lastOk.job.replace("acquisition-", "")} ${lastOk.startedAt.toISOString().slice(0, 16).replace("T", " ")} UTC` : null,
+  };
   const issues: string[] = [];
+  if (outreach.blocked) issues.push(`Discovery is working but outreach is BLOCKED: ${outreach.blocker}`);
   for (const b of ["lp", "vs"] as AcqBrand[]) {
     const x = cur[b];
     const name = b === "lp" ? "LeaguePour" : "VenueSprocket";
@@ -271,16 +290,15 @@ export async function buildWeeklySnapshot(now = new Date(), opts: { partial?: bo
     if (x.totalPaying === 0) issues.push(`${name}: no paying customers yet.`);
     if (x.visitors === null) issues.push(`${name}: visitor counts not available for this whole week.`);
   }
-  if (queued > 0) issues.push(`${queued} drafted prospect emails are waiting. Sending needs a separate owner authorization (scope, sender, recipient criteria, limits).`);
   issues.push("GA4 and Search Console are not connected to this report.");
 
   const next = [
-    queued > 0 ? "Authorize (or decline) one capped outbound campaign so drafted, verified prospects can be contacted." : "Keep discovery running; review the first replies.",
+    outreach.blocked ? "Resolve the outreach blocker (choose a sending provider whose terms permit first-contact B2B email), so eligible prospects can be contacted." : "Review the first replies and positive responses from the pilot.",
     "Connect GA4/Search Console read access so traffic and search queries appear in this report.",
     cur.lp.totalActivated + cur.vs.totalActivated === 0 ? "Get the first venue activated (published competition / first inquiry) with hands-on onboarding." : "Turn activated free venues into paid with an in-app upgrade prompt at their plan limit.",
   ];
 
-  return { range, lp: cur.lp, vs: cur.vs, prev: prev ? { lp: prev.lp, vs: prev.vs } : null, refundsCents: cur.revenue?.refunds ?? null, unattributedRevenueCents: cur.revenue?.unattributed ?? null, work, issues, next: next.slice(0, 3), ga4: "not connected" };
+  return { range, lp: cur.lp, vs: cur.vs, prev: prev ? { lp: prev.lp, vs: prev.vs } : null, refundsCents: cur.revenue?.refunds ?? null, unattributedRevenueCents: cur.revenue?.unattributed ?? null, work, issues, next: next.slice(0, 3), ga4: "not connected", outreach };
 }
 
 // ── Rendering ────────────────────────────────────────────────────────────────
@@ -332,6 +350,10 @@ export function renderWeekly(s: WeeklySnapshot): string {
 <p style="margin:0 0 10px;">${combined.reg} new venue registrations (${combined.total} total) · ${combined.paying} paying customers · MRR ${usd(combined.mrr)} · net revenue this week ${usd(combined.rev)} · visitors ${n(combined.visitors)} · GA4/Search Console: not connected.</p>
 <table style="border-collapse:collapse;font-size:14px;width:100%;"><tr><th style="text-align:left;padding:5px 10px;"></th><th style="text-align:left;padding:5px 10px;">LeaguePour</th><th style="text-align:left;padding:5px 10px;">VenueSprocket</th></tr>${table}</table>
 <p style="font-size:12px;color:#777;">Refunds this week: ${usd(s.refundsCents)}. Revenue without a product tag: ${usd(s.unattributedRevenueCents)}. Paying counts exclude canceled and refunded subscriptions.</p>
+<h3 style="margin:14px 0 4px;">Outreach pilot: ${s.outreach.blocked ? "BLOCKED" : "active"}</h3>
+<p style="margin:0 0 6px;">${s.outreach.blocked ? `Discovery is working but outreach is blocked: ${escHtml(s.outreach.blocker ?? "")}` : "Sending within caps (5/brand, 10/day, weekdays 9-16 Chicago)."}</p>
+<p style="margin:0 0 6px;">Qualified and eligible: ${s.outreach.eligible} · held: ${s.outreach.held} · emails sent this week: ${s.outreach.sentWeek}${s.outreach.delivery.length ? ` (${escHtml(s.outreach.delivery.join(", "))})` : ""} · last successful automation: ${escHtml(s.outreach.lastActivity ?? "never")}</p>
+${s.outreach.holdReasons.length ? `<p style="margin:0 0 6px;font-size:13px;color:#555;">Hold reasons: ${escHtml(s.outreach.holdReasons.join(" · "))}</p>` : ""}
 <h3 style="margin:14px 0 4px;">Done automatically</h3>${list(s.work)}
 <h3 style="margin:14px 0 4px;">Issues and opportunities</h3>${list(s.issues)}
 <h3 style="margin:14px 0 4px;">Three most valuable next improvements</h3>${list(s.next)}

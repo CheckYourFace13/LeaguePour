@@ -38,6 +38,8 @@ const DDL = [
   `CREATE UNIQUE INDEX IF NOT EXISTS "AcquisitionProspect_token_key" ON "leaguepour_lp"."AcquisitionProspect"("token")`,
   `CREATE INDEX IF NOT EXISTS "AcquisitionProspect_brand_status_idx" ON "leaguepour_lp"."AcquisitionProspect"("brand", "status")`,
   `CREATE INDEX IF NOT EXISTS "AcquisitionProspect_email_idx" ON "leaguepour_lp"."AcquisitionProspect"("email")`,
+  `ALTER TABLE "leaguepour_lp"."AcquisitionProspect" ADD COLUMN IF NOT EXISTS "holdReason" TEXT`,
+  `ALTER TABLE "leaguepour_lp"."AcquisitionProspect" ADD COLUMN IF NOT EXISTS "deliveryStatus" TEXT`,
 ];
 
 let ensured = false;
@@ -266,11 +268,18 @@ async function sendBlocker(p: { id: string; brand: string; email: string | null;
  * Sends ONE approved prospect's email. Claims the row first (APPROVED -> SENT) so a double click
  * or a second tab can't send twice, and uses a per-prospect Resend idempotency key.
  */
-export async function sendApprovedProspect(id: string, now = new Date()): Promise<SendResult> {
+export async function sendApprovedProspect(id: string, now = new Date(), opts: { skipGatesForTest?: boolean } = {}): Promise<SendResult> {
   await ensureAcquisitionTable();
   const p = await prisma.acquisitionProspect.findUnique({ where: { id } });
   if (!p) return { ok: false, error: "Prospect not found" };
   if (p.status !== "APPROVED") return { ok: false, error: "Only approved prospects can be sent" };
+  // Same hard gates as the pilot (provider terms, sender domain, postal address, unsubscribe,
+  // bounce/complaint feed, emergency stop). Tests inject opts.skipGatesForTest.
+  if (!opts.skipGatesForTest) {
+    const { coldEmailBlockers } = await import("./pilot");
+    const blockers = await coldEmailBlockers();
+    if (blockers.length) return { ok: false, error: `Sending is blocked: ${blockers[0]}` };
+  }
   const brand = p.brand as AcqBrand;
   const keyVar = brand === "vs" ? "RESEND_VS_API_KEY" : "RESEND_API_KEY";
   const apiKey = process.env[keyVar]?.trim();
