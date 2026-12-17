@@ -5,6 +5,17 @@ import { VsSiteJsonLd } from "@/components/venuesprocket/vs-site-json-ld";
 import { VenueSprocketGoogleTags } from "@/components/venuesprocket/vs-google-tags";
 import { vsBrandMetadata } from "@/lib/vs-metadata";
 
+/**
+ * CDN freshness for every VenueSprocket page. Without this, Next marks static pages
+ * `s-maxage=31536000` (one year), and Hostinger's CDN keeps those copies per edge. Its purge
+ * (hosting_cache_clear, which only accepts leaguepour.com) does not evict venuesprocket.com
+ * entries, so after the 2026-12-17 deploy some edges kept serving pages up to a day old. A
+ * 5-minute revalidate makes Next send `s-maxage=300, stale-while-revalidate=...` instead, so
+ * every edge refetches within minutes of a deploy. The lowest revalidate across a route's
+ * layouts and pages wins, so this applies to every page under app/venuesprocket.
+ */
+export const revalidate = 300;
+
 export const metadata: Metadata = {
   // applicationName, keywords, and a cleared canonical - see vs-metadata.ts for why every VS
   // route needs these set explicitly.
