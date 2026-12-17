@@ -101,6 +101,41 @@ export function VsLandingPage({ data }: { data: VsLandingData }) {
           </div>
         ) : null}
 
+        {data.choosing ? (
+          <section aria-labelledby="choosing" className="mb-16">
+            <h2 id="choosing" className="font-display text-2xl font-bold text-vs-text mb-4">{data.choosing.title}</h2>
+            <div className="space-y-4 text-vs-text-soft leading-relaxed">
+              {data.choosing.intro.map((para) => (
+                <p key={para.slice(0, 40)}>{para}</p>
+              ))}
+            </div>
+            <h3 className="mt-8 font-display text-xl font-bold text-vs-text mb-4">{data.choosing.checklistTitle}</h3>
+            <ul className="space-y-3">
+              {data.choosing.checklist.map((c) => (
+                <li key={c.item} className="rounded-xl border border-vs-border bg-vs-surface p-5">
+                  <p className="font-semibold text-vs-text">
+                    <span aria-hidden className="mr-2 text-vs-accent">☐</span>
+                    {c.item}
+                  </p>
+                  <p className="mt-1 text-sm leading-relaxed text-vs-text-soft">{c.ask}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-vs-muted">{c.vs}</p>
+                </li>
+              ))}
+            </ul>
+            <h3 className="mt-8 font-display text-xl font-bold text-vs-text mb-4">Compare your options</h3>
+            <ul className="grid gap-3 md:grid-cols-2">
+              {data.choosing.links.map((l) => (
+                <li key={l.href} className="rounded-xl border border-vs-border bg-vs-surface p-4">
+                  <Link href={l.href} className="font-semibold text-vs-accent hover:underline">
+                    {l.label}
+                  </Link>
+                  <p className="mt-1 text-sm text-vs-text-soft">{l.text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {/* Plans - matches the server-side gates in lib/entitlements/vs.ts */}
         <div className="mb-16 rounded-2xl border border-vs-border bg-vs-surface-2 p-6 text-sm text-vs-text-soft leading-relaxed">
           <p className="font-semibold text-vs-text mb-2">Which plan includes what</p>

@@ -61,6 +61,13 @@ export default function FbMinimumCalculatorPage() {
           </p>
 
           <FbMinimumCalculator />
+          <p className="mt-4 text-sm text-vs-text-soft">
+            Once you have a minimum, put it on a proposal the guest can accept online. See how{" "}
+            <Link href="/restaurant-event-management-software" className="font-semibold text-vs-accent hover:underline">
+              restaurant private event software
+            </Link>{" "}
+            handles room fees, minimums, deposits and the kitchen BEO.
+          </p>
 
           <article className="mt-16 max-w-3xl space-y-10">
             <section>

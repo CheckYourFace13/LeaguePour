@@ -14,6 +14,14 @@ export type VsLandingData = {
   cta: string;
   ctaSub: string;
   relatedLinks?: { slug: string; label: string }[];
+  /** Optional buyer's guide: how to choose, a checklist with where VenueSprocket stands, and comparison links. */
+  choosing?: {
+    title: string;
+    intro: string[];
+    checklistTitle: string;
+    checklist: { item: string; ask: string; vs: string }[];
+    links: { href: string; label: string; text: string }[];
+  };
   guideLinks?: { href: string; label: string }[];
   /** A worked example using only what the product actually does (see content-engine/facts.ts). */
   example?: {
@@ -367,8 +375,8 @@ export const VS_LANDING_DATA: Record<string, VsLandingData> = {
         body: "Inquiries land directly in your VenueSprocket dashboard - no email to miss, no message to lose track of.",
       },
       {
-        title: "Untouched-lead reminders",
-        body: "If an inquiry sits untouched for a couple of days, VenueSprocket emails your venue a reminder so fewer leads fall through the cracks.",
+        title: "Untouched-lead reminders (Pro plan)",
+        body: "On the Pro plan, if an inquiry sits untouched for a couple of days, VenueSprocket emails your venue a reminder so fewer leads fall through the cracks. The reminder goes to you, not the customer.",
       },
       {
         title: "Instant customer confirmation",
@@ -462,6 +470,22 @@ export const VS_LANDING_DATA: Record<string, VsLandingData> = {
         q: "Is LeaguePour included?",
         a: "No. LeaguePour is a separate product with its own subscription at leaguepour.com. Active VenueSprocket subscribers get 50% off it.",
       },
+      {
+        q: "What is the best private dining software for a single restaurant?",
+        a: "If one manager handles events and you book a handful of private parties a month, choose a light tool that covers inquiry, proposal, contract, deposit and BEO, and that you can set up without a long onboarding. VenueSprocket and Perfect Venue are both built for that size. VenueSprocket's Free plan lets you put the inquiry page live at no cost before you pay for anything.",
+      },
+      {
+        q: "When should a restaurant choose Tripleseat or Event Temple instead?",
+        a: "When you have a dedicated event sales team, several locations or a hotel, and need shared inboxes, lead routing, floor plans, self-serve booking or payment schedules. Their published starting prices, checked December 17, 2026, are $375 per venue per month for Tripleseat and $249 a month billed annually for Event Temple.",
+      },
+      {
+        q: "What if catering is a big part of our business?",
+        a: "If off-site catering, kitchen production sheets or recipe costing matter as much as the booking, look at catering-focused software such as Caterease. VenueSprocket's BEO is an event sheet you fill in, not a kitchen production system.",
+      },
+      {
+        q: "Does VenueSprocket track food and beverage minimums against actual spend?",
+        a: "No. The minimum appears on the proposal and in the estimated total, but VenueSprocket isn't connected to a POS, so your team checks actual spend on the night.",
+      },
     ],
     example: {
       title: "Worked example: a 30-guest birthday dinner in your private room",
@@ -491,6 +515,63 @@ export const VS_LANDING_DATA: Record<string, VsLandingData> = {
       { href: "/guides/private-event-inquiry-form-template", label: "Private event inquiry form template" },
       { href: "/guides/beo-template", label: "BEO template" },
     ],
+    choosing: {
+      title: "How to choose restaurant private dining software",
+      intro: [
+        "Start with your volume and your team, not the feature list. A restaurant booking a few private parties a month, with one manager handling them, needs something fast to set up that covers the inquiry, the proposal, the signature and the deposit. A group with an events sales team, several locations or a hotel needs shared inboxes, lead routing and reporting, and will usually pay per venue for it.",
+        "Then test the tool with a real booking. Send yourself an inquiry, build the proposal with your actual room fee and minimum, sign the contract and pay a small deposit from your own phone. Whatever feels slow during that test will feel slower in December.",
+        "Finally, price it per location over a year, including card processing and any add-ons you would need, and check whether the vendor publishes its price or only quotes after a demo.",
+      ],
+      checklistTitle: "Checklist: what to check before you pick a tool",
+      checklist: [
+        {
+          item: "Inquiry capture",
+          ask: "Can a guest send a request from your website, Instagram or Google profile at any hour, and does it land in one shared list with the date, guest count and budget?",
+          vs: "VenueSprocket: a public inquiry page and embeddable form on every plan, including Free.",
+        },
+        {
+          item: "Room fees",
+          ask: "Can the proposal show a room or buyout fee separately from food and drink?",
+          vs: "VenueSprocket: yes, on every proposal (Starter plan and up).",
+        },
+        {
+          item: "F&B minimums",
+          ask: "Is the minimum spend shown clearly, and do you need the software to track actual spend against it on the night?",
+          vs: "VenueSprocket: the minimum is on the proposal and in the estimated total. It does not track actual spend, because it is not connected to a POS.",
+        },
+        {
+          item: "Proposals",
+          ask: "Can the guest open and accept the proposal on a phone without creating an account? Do you need itemized menu packages?",
+          vs: "VenueSprocket: guests accept from a link with no account. There is no itemized menu-package builder.",
+        },
+        {
+          item: "Electronic signatures",
+          ask: "Is the signature recorded with a time stamp, and does the contract come from the same details as the proposal?",
+          vs: "VenueSprocket: typed e-signature with time, IP address and browser recorded (Pro plan).",
+        },
+        {
+          item: "Deposits",
+          ask: "Where does the money land, does the vendor take a percentage, and do you need payment schedules or only a deposit?",
+          vs: "VenueSprocket: the deposit is charged on your own Stripe account with no VenueSprocket percentage. Only the deposit is collected online (Pro plan).",
+        },
+        {
+          item: "Kitchen BEOs",
+          ask: "Does the BEO start from the booking, so the kitchen sees the right date, time and guest count without retyping?",
+          vs: "VenueSprocket: the BEO starts from the event record and has a print-ready view (Pro plan). Menus, allergies and setup are filled in by you.",
+        },
+        {
+          item: "Per-location cost",
+          ask: "Is the price per location or per venue, monthly or annual, and is there a minimum term?",
+          vs: "VenueSprocket: Free, then $29 or $79 a month per venue, billed monthly. Published competitor prices checked December 17, 2026: Tripleseat from $375 per venue per month, Perfect Venue from $199 per location per month billed annually, Event Temple from $249 a month billed annually with a one-year minimum.",
+        },
+      ],
+      links: [
+        { href: "/compare/tripleseat", label: "VenueSprocket vs Tripleseat", text: "What Tripleseat includes, which features are add-ons, and its published starting price." },
+        { href: "/compare/event-temple", label: "VenueSprocket vs Event Temple", text: "For restaurants inside hotels or groups that also run hotel events." },
+        { href: "/compare/caterease", label: "VenueSprocket vs Caterease", text: "For restaurants where off-site catering and kitchen production drive the business." },
+        { href: "/compare", label: "Private event software compared side by side", text: "Free plans, starting prices, proposals, contracts, deposits and BEOs across five tools." },
+      ],
+    },
     cta: "Start managing restaurant events",
     ctaSub: "Your inquiry form can be live today.",
     relatedLinks: [

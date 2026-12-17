@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: { absolute: "Integrations | VenueSprocket" },
   description:
-    "What VenueSprocket connects to today: website inquiry form, Google/Outlook/Apple calendar sync, Stripe deposits, CSV export and signed webhooks for Zapier, Make or your CRM. POS integrations are clearly marked as not available yet.",
+    "What VenueSprocket connects to today: website inquiry form, a one-way Google/Outlook/Apple calendar subscription, Stripe deposits, CSV export and signed webhooks for Zapier, Make or your CRM. POS integrations and two-way calendar sync are clearly marked as not available yet.",
   alternates: { canonical: "https://venuesprocket.com/integrations" },
 };
 
@@ -17,7 +17,7 @@ const working: Item[] = [
     where: "Settings → Option 1 / Option 2 under your public inquiry page",
   },
   {
-    name: "Google Calendar, Outlook and Apple Calendar",
+    name: "Google Calendar, Outlook and Apple Calendar (one-way subscription)",
     body: "Subscribe to a private calendar link and your private events show up in your team's calendar, with holds, confirmed and cancelled events clearly marked. Refresh timing is set by each calendar app (Google: usually within 8–24 hours; Outlook: every few hours). One-way, from VenueSprocket to your calendar. Single events can also be downloaded as .ics files.",
     where: "Settings → Calendar sync",
   },
@@ -54,7 +54,11 @@ const notYet: Item[] = [
   },
   {
     name: "Two-way Google or Outlook calendar sync",
-    body: "Not available. Today's calendar sync is one-way (VenueSprocket → your calendar), which avoids double-booking from edits that can't be traced.",
+    body: "Not available. Today's calendar link is a one-way subscription (VenueSprocket → your calendar). Moving or deleting an event in Google Calendar or Outlook does not change it in VenueSprocket, so make booking changes in VenueSprocket.",
+  },
+  {
+    name: "Room-by-room scheduling",
+    body: "Not available. VenueSprocket has no per-room calendars, capacities or availability, so it can't stop two events being booked into the same room. Name the room in the event details and check the calendar before you confirm a date.",
   },
   {
     name: "Zapier app directory listing",

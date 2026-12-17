@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VS_COMPARE_CHECKED_ON, VS_COMPARE_DATA, type FeatureRow } from "@/lib/seo/vs-compare-data";
 import { VS_COMPARE_FAQS } from "@/lib/seo/vs-compare-faqs";
+import { TripleseatDeepDive } from "@/components/venuesprocket/tripleseat-deep-dive";
 
 export async function generateStaticParams() {
   return Object.keys(VS_COMPARE_DATA).map((slug) => ({ slug }));
@@ -180,6 +181,8 @@ export default async function VsComparePage({
               that it doesn&apos;t exist. Features and pricing change - verify with each vendor before deciding.
             </p>
           </div>
+
+          {slug === "tripleseat" && <TripleseatDeepDive />}
 
           {/* Best for */}
           <div className="mb-16 grid gap-6 md:grid-cols-2">

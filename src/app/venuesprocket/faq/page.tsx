@@ -49,7 +49,7 @@ const groups: { title: string; faqs: Faq[] }[] = [
       },
       {
         q: "What happens if I forget to answer an inquiry?",
-        a: "On the Pro plan, if a new inquiry sits untouched for a couple of days, VenueSprocket emails your venue a reminder. On every plan, the same daily check reminds you about proposals that haven't been accepted, contracts that haven't been signed, and deposits that haven't been paid.",
+        a: "On the Pro plan, if a new inquiry sits untouched for a couple of days, VenueSprocket emails your venue a reminder. On every plan, the same daily check reminds you about proposals that haven't been accepted, contracts that haven't been signed, deposits that haven't been paid, confirmed events in the next week whose BEO isn't final, and completed events worth a rebooking follow-up. All of these go to your venue, never to the customer.",
       },
       {
         q: "Does VenueSprocket send automatic follow-up emails to my customers?",
@@ -102,8 +102,8 @@ const groups: { title: string; faqs: Faq[] }[] = [
         a: "Not as separate spaces. VenueSprocket doesn't have room-by-room calendars, capacities, or availability. Most venues name the room in the event details and BEO and set a room fee on each proposal.",
       },
       {
-        q: "Does it sync with Google Calendar or my POS?",
-        a: "No. VenueSprocket doesn't have calendar sync or POS integrations today. Events are listed in your dashboard by date.",
+        q: "Does it sync with Google Calendar, Outlook or my POS?",
+        a: "Calendars, one way only. An owner or manager can copy a private calendar link from Settings and subscribe to it in Google Calendar, Outlook or Apple Calendar, so your private events appear next to everything else. Changes made in your calendar don't flow back into VenueSprocket, and each calendar app refreshes on its own schedule (Google can take 8 to 24 hours). There is no two-way calendar sync, no POS integration, and no room-by-room scheduling.",
       },
     ],
   },

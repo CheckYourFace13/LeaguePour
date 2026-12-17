@@ -18,7 +18,7 @@ export default function VsContactPage() {
           <p className="vs-kicker">Contact & demo</p>
           <h1 className="vs-page-title mt-3">See VenueSprocket in action</h1>
           <p className="vs-page-sub mt-4">
-            Get a free 20-minute walkthrough. We'll show you how to capture inquiries,
+            Get a free 20-minute walkthrough. We&apos;ll show you how to capture inquiries,
             send proposals, collect e-signatures, and build BEOs — all in one place.
           </p>
         </div>
@@ -43,7 +43,7 @@ export default function VsContactPage() {
                 {[
                   ["📬", "20-minute screen share", "We'll walk through the full inquiry-to-BEO workflow live."],
                   ["🎯", "Tailored to your venue", "We'll focus on the features most relevant to your venue type and volume."],
-                  ["🚀", "Free trial available", "Start your free plan the same day — no credit card required."],
+                  ["🚀", "Free plan available", "Start with our Free plan. No credit card required."],
                   ["💬", "Honest answers", "We'll tell you if VenueSprocket is or isn't the right fit."],
                 ].map(([icon, title, desc]) => (
                   <li key={String(title)} className="flex gap-3">
@@ -70,7 +70,7 @@ export default function VsContactPage() {
 
             <div>
               <p className="text-sm font-semibold text-[var(--vs-text)] mb-1">General questions?</p>
-              <p className="text-sm text-[var(--vs-muted)]">Use the form and we'll get back to you within 1–2 business days.</p>
+              <p className="text-sm text-[var(--vs-muted)]">Use the form and we&apos;ll get back to you within 1–2 business days.</p>
             </div>
           </div>
         </div>

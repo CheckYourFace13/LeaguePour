@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { safeJsonLd } from "@/lib/seo/json-ld-builders";
 import { VS_COMPARE_DATA } from "@/lib/seo/vs-compare-data";
+import {
+  VENDOR_FACTS_CHECKED_ISO,
+  VENDOR_FACTS_CHECKED_ON,
+  VENDOR_ROWS,
+  VENDOR_TABLE_FIELDS,
+  type VendorRow,
+} from "@/lib/seo/vs-vendor-facts";
 
 const URL = "https://venuesprocket.com/compare";
 
@@ -64,6 +71,100 @@ function Card({ slug, name, category, bestFor }: { slug: string; name: string; c
   );
 }
 
+function VendorName({ v }: { v: VendorRow }) {
+  if (!v.compareSlug) return <>{v.name}</>;
+  return (
+    <Link href={`/compare/${v.compareSlug}`} className="text-vs-accent hover:underline">
+      {v.name}
+    </Link>
+  );
+}
+
+/**
+ * Side-by-side table of verified vendor facts. A real <table> from md up; stacked cards (one per
+ * vendor, as description lists) on small screens, where a five-column table can't be read.
+ */
+function SideBySide() {
+  return (
+    <section aria-labelledby="side-by-side" className="mb-14">
+      <h2 id="side-by-side" className="font-display text-2xl font-bold text-vs-text mb-2">
+        Side by side: VenueSprocket, Tripleseat, Event Temple, Planning Pod and Perfect Venue
+      </h2>
+      <p className="mb-6 max-w-3xl text-sm leading-relaxed text-vs-text-soft">
+        Competitor details come from each vendor&apos;s own website, checked{" "}
+        <time dateTime={VENDOR_FACTS_CHECKED_ISO}>{VENDOR_FACTS_CHECKED_ON}</time>. &quot;Not verified&quot; means we
+        couldn&apos;t confirm it on their site, not that it doesn&apos;t exist. Prices and features change, so confirm
+        with each vendor before you decide.
+      </p>
+
+      <div className="hidden md:block overflow-x-auto rounded-2xl border border-vs-border" role="region" aria-labelledby="side-by-side" tabIndex={0}>
+        <table className="w-full text-sm">
+          <caption className="sr-only">
+            Private event software compared by best fit, free plan, published starting price, inquiry forms, proposals,
+            electronic contracts, deposits and BEOs, checked {VENDOR_FACTS_CHECKED_ON}
+          </caption>
+          <thead>
+            <tr className="border-b border-vs-border bg-vs-surface-2">
+              <th scope="col" className="px-4 py-3 text-left text-xs font-bold uppercase tracking-widest text-vs-muted">
+                <span className="sr-only">Field</span>
+              </th>
+              {VENDOR_ROWS.map((v) => (
+                <th key={v.key} scope="col" className="px-4 py-3 text-left font-display text-base font-bold text-vs-text">
+                  <VendorName v={v} />
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {VENDOR_TABLE_FIELDS.map((f, i) => (
+              <tr key={f.key} className={["border-b border-vs-border/50 last:border-0 align-top", i % 2 === 0 ? "bg-vs-surface" : "bg-vs-bg"].join(" ")}>
+                <th scope="row" className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-vs-muted">
+                  {f.label}
+                </th>
+                {VENDOR_ROWS.map((v) => (
+                  <td key={v.key} className="px-4 py-3 text-vs-text-soft">
+                    {String(v[f.key])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="space-y-4 md:hidden">
+        {VENDOR_ROWS.map((v) => (
+          <div key={v.key} className="rounded-2xl border border-vs-border bg-vs-surface p-5">
+            <h3 className="font-display text-lg font-bold text-vs-text">
+              <VendorName v={v} />
+            </h3>
+            <dl className="mt-3 space-y-2 text-sm">
+              {VENDOR_TABLE_FIELDS.map((f) => (
+                <div key={f.key}>
+                  <dt className="text-xs font-bold uppercase tracking-wide text-vs-muted">{f.label}</dt>
+                  <dd className="text-vs-text-soft">{String(v[f.key])}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+      </div>
+
+      <p className="mt-4 text-xs leading-relaxed text-vs-muted">
+        Sources:{" "}
+        {VENDOR_ROWS.flatMap((v) => v.sources).map((s, i, all) => (
+          <span key={s.url}>
+            <a href={s.url} rel="nofollow noopener" target="_blank" className="underline hover:text-vs-accent">
+              {s.label}
+            </a>
+            {i < all.length - 1 ? ", " : "."}
+          </span>
+        ))}
+      </p>
+    </section>
+  );
+}
+
 export default function VsCompareHubPage() {
   return (
     <>
@@ -83,6 +184,8 @@ export default function VsCompareHubPage() {
               vendor&apos;s current plans before you decide.
             </p>
           </div>
+
+          <SideBySide />
 
           <section className="mb-14">
             <h2 className="font-display text-2xl font-bold text-vs-text mb-5">Event management software</h2>

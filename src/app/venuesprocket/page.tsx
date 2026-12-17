@@ -66,7 +66,7 @@ const pipeline = [
   { stage: "Deposit Pending", desc: "Awaiting deposit payment" },
   { stage: "Booked", desc: "Signed and paid — the date is locked in" },
   { stage: "BEO Ready", desc: "Staff have everything they need" },
-  { stage: "Completed", desc: "Event done — you get a rebooking reminder" },
+  { stage: "Completed", desc: "Event done, and you get a reminder to ask about rebooking" },
 ];
 
 const whyUs = [
@@ -325,7 +325,7 @@ export default function VsSprocketHome() {
                 {[
                   "One public inquiry page for every event type you host",
                   "Every submission becomes a lead in your pipeline instantly",
-                  "Reminder to you if an inquiry goes unanswered",
+                  "Reminder to you if an inquiry goes unanswered (Pro plan)",
                   "Customer confirmation the moment they submit",
                 ].map((item) => (
                   <li key={item} className="flex items-start gap-2 text-sm text-vs-text-soft">

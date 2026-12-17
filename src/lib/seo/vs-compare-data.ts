@@ -55,7 +55,7 @@ export const VS_COMPARE_DATA: Record<string, VsCompareData> = {
     summary:
       "Tripleseat is a well-established, feature-rich event management platform used by many mid-to-large hospitality organizations. VenueSprocket is built for smaller venues that need to get started quickly without enterprise pricing, onboarding complexity, or features built for hotel sales teams.",
     competitorSummary:
-      "Tripleseat is a comprehensive event management platform with a large feature set covering leads, proposals, BEOs, contracts, and event calendar management. It's well-suited for venues with dedicated event sales staff who need a robust system.",
+      "Tripleseat is a comprehensive event management platform. Every package includes its Inquiry Inbox, proposals, contracts, BEOs, Payments and a guest portal; Direct Book, Floor Plans and Venue Marketplace are package options or add-ons. Its packages page lists a starting price of $375 per venue per month (checked December 17, 2026). It's well-suited for venues with dedicated event sales staff who need a robust system.",
     vsSummary:
       "VenueSprocket is designed to get a small restaurant, brewery, bar, taproom, or event space up and running with private event management in one afternoon — not one week. It focuses on the core workflow: inquiry, proposal, contract, deposit, and BEO.",
     featureRows: [
@@ -68,9 +68,11 @@ export const VS_COMPARE_DATA: Record<string, VsCompareData> = {
       { feature: "Print-ready BEO (print or save as PDF from the browser)", vs: "Pro plan", competitor: NOT_LISTED },
       { feature: "Customer directory", vs: YES, competitor: NOT_LISTED },
       { feature: "Companion product for leagues & game nights (LeaguePour)", vs: "Separate product, 50% off", competitor: NO },
-      { feature: "Automatic reminders to your team (stale leads, unsigned contracts, unpaid deposits)", vs: YES, competitor: NOT_LISTED },
+      { feature: "Automatic reminders to your team (stale leads, unsigned contracts, unpaid deposits)", vs: "Yes (stale-lead reminders on Pro)", competitor: NOT_LISTED },
       { feature: "Automated follow-up email sequences to customers", vs: NO, competitor: NOT_LISTED },
-      { feature: "Free plan", vs: YES, competitor: CHECK },
+      { feature: "Events in Google Calendar, Outlook or Apple Calendar", vs: "One-way subscription, all plans", competitor: NOT_LISTED },
+      { feature: "Published starting price", vs: "Free; Starter $29/mo; Pro $79/mo", competitor: "$375 per venue per month" },
+      { feature: "Free plan", vs: YES, competitor: "None advertised" },
     ],
     vsBestFor: [
       "Restaurants, breweries, bars, taprooms, and small event spaces",
@@ -109,6 +111,7 @@ export const VS_COMPARE_DATA: Record<string, VsCompareData> = {
       { feature: "BEO builder", vs: "Pro plan", competitor: YES },
       { feature: "Customer directory", vs: YES, competitor: YES },
       { feature: "Companion product for leagues & game nights (LeaguePour)", vs: "Separate product, 50% off", competitor: NO },
+      { feature: "Events in Google Calendar, Outlook or Apple Calendar", vs: "One-way subscription, all plans", competitor: "Google Calendar sync listed (direction not stated)" },
       { feature: "Free plan", vs: YES, competitor: YES },
     ],
     vsBestFor: [
@@ -144,6 +147,7 @@ export const VS_COMPARE_DATA: Record<string, VsCompareData> = {
       { feature: "Customer directory", vs: YES, competitor: YES },
       { feature: "Seating charts / floor plans", vs: NO, competitor: YES },
       { feature: "Companion product for leagues & game nights (LeaguePour)", vs: "Separate product, 50% off", competitor: NO },
+      { feature: "Events in Google Calendar, Outlook or Apple Calendar", vs: "One-way subscription, all plans", competitor: NOT_LISTED },
       { feature: "Free plan", vs: YES, competitor: CHECK },
     ],
     vsBestFor: [
@@ -219,6 +223,7 @@ export const VS_COMPARE_DATA: Record<string, VsCompareData> = {
       { feature: "BEO builder", vs: "Pro plan", competitor: NOT_LISTED },
       { feature: "Hotel property management integration", vs: NO, competitor: YES },
       { feature: "Companion product for leagues & game nights (LeaguePour)", vs: "Separate product, 50% off", competitor: NO },
+      { feature: "Events in Google Calendar, Outlook or Apple Calendar", vs: "One-way subscription, all plans", competitor: NOT_LISTED },
       { feature: "Free plan", vs: YES, competitor: "No - free trial" },
     ],
     vsBestFor: [
@@ -292,7 +297,7 @@ export const VS_COMPARE_DATA: Record<string, VsCompareData> = {
       { feature: "Online deposit collection", vs: YES, competitor: NO },
       { feature: "BEO builder", vs: YES, competitor: NO },
       { feature: "Customer directory", vs: YES, competitor: NO },
-      { feature: "Automatic reminders when a lead, contract, or deposit is waiting", vs: YES, competitor: NO },
+      { feature: "Automatic reminders when a lead, contract, or deposit is waiting", vs: "Yes (lead reminders on Pro)", competitor: NO },
       { feature: "Companion product for leagues & game nights (LeaguePour)", vs: "Separate product, 50% off", competitor: NO },
       { feature: "Mobile-friendly BEO view for event day", vs: YES, competitor: PARTIAL },
       { feature: "Cost to start", vs: "Free plan", competitor: "Free (manual labor cost)" },
@@ -331,7 +336,7 @@ export const VS_COMPARE_DATA: Record<string, VsCompareData> = {
       { feature: "Online deposit collection", vs: YES, competitor: "Check or manual Venmo" },
       { feature: "BEO generation", vs: YES, competitor: "Manual Word doc" },
       { feature: "Customer records", vs: YES, competitor: "Email thread" },
-      { feature: "Automatic reminders when a lead, contract, or deposit is waiting", vs: YES, competitor: NO },
+      { feature: "Automatic reminders when a lead, contract, or deposit is waiting", vs: "Yes (lead reminders on Pro)", competitor: NO },
       { feature: "Companion product for leagues & game nights (LeaguePour)", vs: "Separate product, 50% off", competitor: NO },
       { feature: "Mobile-friendly customer experience", vs: YES, competitor: NO },
     ],

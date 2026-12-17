@@ -9,7 +9,7 @@
 export type CompareFaq = { q: string; a: string };
 
 const NOT_BUILT =
-  "VenueSprocket doesn't have room-by-room calendars or capacities, seating charts or floor plans, calendar sync, POS integrations, itemized menu-package builders, or automated follow-up emails to customers.";
+  "VenueSprocket doesn't have room-by-room calendars or capacities, seating charts or floor plans, two-way calendar sync, POS integrations, itemized menu-package builders, or automated follow-up emails to customers. Its calendar link is a one-way subscription: private events flow from VenueSprocket into Google Calendar, Outlook or Apple Calendar, and nothing flows back.";
 
 const HOW_TO_START =
   "Start on the free plan - it gets your public inquiry page and lead dashboard live, with unlimited inquiries, without a credit card or a sales call. Add proposals, e-signature contracts, Stripe deposits, and BEOs when you're ready to run a booking end to end.";
@@ -24,6 +24,18 @@ export const VS_COMPARE_FAQS: Record<string, CompareFaq[]> = {
     {
       q: "Does VenueSprocket take a percentage of deposits?",
       a: "No. Deposits are charged directly on your own connected Stripe account and VenueSprocket takes no percentage; Stripe's standard processing fee applies. You pay a flat monthly plan fee.",
+    },
+    {
+      q: "How much does Tripleseat cost?",
+      a: "Tripleseat's packages page lists a starting price of $375 per venue per month (checked December 17, 2026), with unlimited users, integrations and full feature access on every plan. It doesn't advertise a free plan or list add-on prices; it routes buyers to a demo. VenueSprocket has a Free plan, Starter at $29 a month and Pro at $79 a month.",
+    },
+    {
+      q: "Which Tripleseat features are included and which are add-ons?",
+      a: "According to Tripleseat's feature pages, the Inquiry Inbox, proposals, contracts and BEOs, Payments and the Guest Portal are built into every package. Direct Book (self-serve online booking) and Floor Plans come with their own packages or can be added, and Venue Marketplace, Insights and Tickets are optional add-ons.",
+    },
+    {
+      q: "What are the best Tripleseat alternatives?",
+      a: "It depends on which part of Tripleseat you need. Perfect Venue is built for restaurant and bar private dining. Event Temple is aimed at hotels and event venues. Planning Pod adds floor plans, seating charts, registration and budgeting. HoneyBook suits independent service businesses such as planners and photographers. Caterease is aimed at catering operations. VenueSprocket covers inquiry, proposal, contract, deposit and BEO for one independent venue, starting on a Free plan.",
     },
     { q: "How do I try VenueSprocket?", a: HOW_TO_START },
   ],

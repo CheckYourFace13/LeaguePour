@@ -9,8 +9,10 @@ Key facts:
 - Customers never need an account: they submit an inquiry, accept a proposal from a secure link, sign the contract, and pay the deposit on their phone.
 - Proposals carry a room fee, a food & beverage minimum, and a deposit amount. There is no itemized menu-package builder.
 - Deposits are collected with Stripe Checkout directly on the venue's own Stripe account. VenueSprocket takes no percentage; Stripe's standard processing fee applies. Only the deposit is collected online.
-- Reminder emails go to the venue (untouched leads, unsigned contracts, unpaid deposits, upcoming BEOs). Customers receive transactional emails only - no automated follow-up sequences.
-- BEOs start from the event record and have a mobile-friendly, print-ready view. There are no room-by-room calendars, calendar sync, or POS integrations.
+- Reminder emails go to the venue, never the customer: untouched new inquiries (Pro plan), plus proposals not yet accepted, contracts not yet signed, deposits not yet paid, upcoming events whose BEO isn't final, and completed events worth a rebooking follow-up. Customers receive transactional emails only - no automated follow-up sequences.
+- [Integrations](https://venuesprocket.com/integrations): what connects today and what does not.
+- BEOs start from the event record and have a mobile-friendly, print-ready view.
+- Calendar: a private subscription link adds the venue's private events to Google Calendar, Outlook or Apple Calendar. It is one-way (VenueSprocket to the calendar app); edits made in the calendar app do not flow back. There is no two-way calendar sync, no POS integration, and no room-by-room scheduling or availability.
 - Pricing: a free plan (inquiry form + lead dashboard, unlimited inquiries) and paid monthly plans. See https://venuesprocket.com/pricing for current plans.
 
 Related product:
