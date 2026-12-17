@@ -9,7 +9,9 @@ const cols = [
     links: [
       { href: marketingRoutes.features, label: "Features" },
       { href: marketingRoutes.howItWorks, label: "How it works" },
+      { href: "/league-management-software", label: "League management" },
       { href: marketingRoutes.pricing, label: "Pricing" },
+      { href: "/compare", label: "Compare" },
       { href: "/integrations", label: "Integrations" },
       { href: marketingRoutes.faq, label: "FAQ" },
       { href: "/guides", label: "Guides" },

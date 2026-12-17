@@ -337,7 +337,7 @@ export function HomePage() {
             Venue player registration software
           </Link>
           <Link
-            href={marketingRoutes.howItWorks}
+            href="/league-management-software"
             className="rounded-[10px] border border-lp-border bg-lp-surface/40 px-4 py-3 hover:text-lp-text"
           >
             League management software for bars

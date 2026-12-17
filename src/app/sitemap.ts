@@ -81,6 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/demo",
     "/faq",
     "/how-it-works",
+    "/league-management-software",
     "/integrations",
     "/contact",
     "/dart-league-software",
@@ -93,6 +94,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/music-bingo-software",
     "/euchre-tournament-software",
     ...getAllSoftwareSlugs().filter((s) => !REDIRECTED_SOFTWARE_SLUGS.has(s)).map((s) => `/software/${s}`),
+    "/compare",
     ...getAllCompareSlugs().map((s) => `/compare/${s}`),
     // Only /find pages with at least one real listing - empty ones are noindex (render-find-page.tsx).
     ...findPaths,

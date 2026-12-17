@@ -52,17 +52,18 @@ export function CompareDiscoveryPage({ slug }: { slug: string }) {
 
   const jsonLd = [
     buildWebPageJsonLd({ name: page.heroTitle, description: page.description, path }),
-    // No standalone "/compare" hub page exists to be a real intermediate breadcrumb node - a
-    // 2-level Home > page breadcrumb is valid and avoids pointing rich-result consumers at a
-    // sibling compare page instead of a real category page.
     buildBreadcrumbJsonLd([
       { name: "Home", path: "/" },
+      { name: "Compare", path: "/compare" },
       { name: page.heroTitle, path },
     ]),
     buildFaqPageJsonLd(faqs),
   ];
 
   const isChallonge = slug === "challonge";
+  const relatedCompares = page.related
+    .map((r) => getComparePage(r))
+    .filter((r): r is NonNullable<typeof r> => r !== null && r.slug !== slug);
 
   return (
     <LeaguePourDiscoveryLanding
@@ -77,7 +78,7 @@ export function CompareDiscoveryPage({ slug }: { slug: string }) {
         title: "Why bars choose LeaguePour",
         items: [
           page.leaguePourFocus,
-          "Challonge-style tools organize brackets. LeaguePour helps venues fill the room.",
+          "Bracket and event tools organize the night. LeaguePour helps venues fill the room and bring players back.",
           "Live today: paid signups, QR codes, venue hubs, participant caps, staff score entry, and campaigns.",
           "Single elimination and round robin are automated; run other formats by hand with Custom - see the format guide.",
         ],
@@ -90,11 +91,11 @@ export function CompareDiscoveryPage({ slug }: { slug: string }) {
       }}
       faqs={faqs}
       relatedLinks={[
+        { href: "/compare", label: "All comparisons" },
+        ...relatedCompares.map((r) => ({ href: `/compare/${r.slug}`, label: `vs ${r.shortName}` })),
+        { href: "/league-management-software", label: "League management software" },
         { href: "/features/tournaments", label: "Tournament & league features" },
         { href: "/pricing", label: "Pricing" },
-        { href: "/for-venues", label: "For venues" },
-        { href: "/compare/challonge", label: "vs Challonge" },
-        { href: "/compare/generic-bracket-generators", label: "vs bracket generators" },
       ]}
       sponsorPromo={FEATURE_SPONSOR_PROMO}
       revenuePromo={ENTRY_FEE_REVENUE_PROMO}

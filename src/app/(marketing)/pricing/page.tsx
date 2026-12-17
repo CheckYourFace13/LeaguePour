@@ -231,6 +231,9 @@ export default function PricingPage() {
         <Link href="/demo" className="font-semibold text-lp-accent hover:underline">
           See a live demo
         </Link>
+        <Link href="/compare" className="font-semibold text-lp-accent hover:underline">
+          Compare LeaguePour with other options
+        </Link>
       </div>
 
       {/* Bundle discount */}

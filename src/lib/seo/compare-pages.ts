@@ -10,6 +10,12 @@ export type ComparePageConfig = {
   leaguePourFocus: string;
   rows: DiscoveryComparisonRow[];
   faqs: { q: string; a: string }[];
+  /** Short name for hub cards and cross-links, e.g. "Challonge". */
+  shortName: string;
+  /** One-line, hub-card summary of the article (what the alternative is and when each fits). */
+  hubSummary: string;
+  /** 1-2 sibling comparisons a reader of this page is most likely to want next. */
+  related: string[];
 };
 
 const VENUE_ROWS: DiscoveryComparisonRow[] = [
@@ -27,6 +33,10 @@ const VENUE_ROWS: DiscoveryComparisonRow[] = [
 export const COMPARE_PAGES: ComparePageConfig[] = [
   {
     slug: "challonge",
+    shortName: "Challonge",
+    hubSummary:
+      "Challonge is a dedicated bracket tool. This comparison covers when a bracket alone is enough and when a bar also needs paid signups, QR codes and a venue hub.",
+    related: ["generic-bracket-generators", "tournament-software"],
     title: "LeaguePour vs Challonge for Bar Tournaments",
     description:
       "Challonge excels at brackets. LeaguePour is venue-first bar tournament software with paid signups, QR codes, venue hubs, and local discovery.",
@@ -55,6 +65,10 @@ export const COMPARE_PAGES: ComparePageConfig[] = [
   },
   {
     slug: "generic-bracket-generators",
+    shortName: "Bracket generators",
+    hubSummary:
+      "Free generators draw matchups quickly. LeaguePour adds registration, entry fees and standings for a venue that runs the night.",
+    related: ["challonge", "spreadsheets"],
     title: "LeaguePour vs Generic Bracket Generators",
     description:
       "Generic bracket generators draw matchups. LeaguePour helps bars fill the room with paid signups, venue hubs, and repeat-player marketing.",
@@ -74,6 +88,10 @@ export const COMPARE_PAGES: ComparePageConfig[] = [
   },
   {
     slug: "spreadsheets",
+    shortName: "Spreadsheets",
+    hubSummary:
+      "A spreadsheet costs nothing and bends to anything, but signups, payments and standings stay manual.",
+    related: ["generic-bracket-generators", "facebook-events"],
     title: "LeaguePour vs Spreadsheets for Bar Leagues",
     description:
       "Stop running bar leagues on spreadsheets. LeaguePour handles signups, payments, standings, and player communication.",
@@ -92,12 +110,16 @@ export const COMPARE_PAGES: ComparePageConfig[] = [
     faqs: [
       {
         q: "Can I export data?",
-        a: "Registration and payment records live in your venue dashboard. Exports are expanding - you are never locked into a spreadsheet as the only source of truth for signups.",
+        a: "Yes. From a competition in your venue dashboard, owners and managers can download registrations, standings and results as CSV files that open in Excel or Google Sheets.",
       },
     ],
   },
   {
     slug: "facebook-events",
+    shortName: "Facebook Events",
+    hubSummary:
+      "Facebook spreads the word. LeaguePour is where players register, pay and check standings, and the two work together.",
+    related: ["eventbrite", "spreadsheets"],
     title: "LeaguePour vs Facebook Events for Bar Leagues",
     description:
       "Facebook Events promote a night. LeaguePour runs signups, entry fees, brackets, and repeat-player lists for bar competitions.",
@@ -122,6 +144,10 @@ export const COMPARE_PAGES: ComparePageConfig[] = [
   },
   {
     slug: "eventbrite",
+    shortName: "Eventbrite",
+    hubSummary:
+      "Eventbrite sells tickets for one-off events. LeaguePour runs competitions with teams, brackets and standings.",
+    related: ["facebook-events", "tournament-software"],
     title: "LeaguePour vs Eventbrite for Bar Tournaments",
     description:
       "Eventbrite sells tickets to events. LeaguePour runs ongoing bar leagues with brackets, teams, standings, and venue hubs.",
@@ -145,6 +171,10 @@ export const COMPARE_PAGES: ComparePageConfig[] = [
   },
   {
     slug: "tournament-software",
+    shortName: "Tournament software",
+    hubSummary:
+      "General tournament platforms serve any sport. LeaguePour is narrower: bars and breweries running local competitions.",
+    related: ["challonge", "eventbrite"],
     title: "LeaguePour vs Generic Tournament Software",
     description:
       "Compare venue-first bar tournament software with generic tournament platforms. Paid signups, QR codes, local discovery, and repeat players.",
